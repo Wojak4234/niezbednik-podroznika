@@ -16,3 +16,6 @@ __pycache__/
 
 # macOS
 .DS_Store
+# wygenerowane pliki
+mapa_atrakcji.html
+kanban_planu.html

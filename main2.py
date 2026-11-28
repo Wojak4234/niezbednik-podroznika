@@ -5,6 +5,7 @@ import webbrowser
 
 from shapely.geometry import LineString
 from trip_functions.stworz_plan_podrozy import stworz_plan_podrozy
+from trip_functions.kanban import plan_do_kanban_html
 
 # Preferencje (Wybiera uzytkownik)
 MIASTO = "Paryż"
@@ -56,6 +57,10 @@ atrakcje_planu.explore(
     marker_kwds={"radius": 8, "fill": True},
     legend=True
 )
+
+# Plan w formie tablicy kanban (kolumna = dzień)
+with open("kanban_planu.html", "w", encoding="utf-8") as f:
+    f.write(plan_do_kanban_html(wycieczka[["dzien", "rodzaj", "nazwa", "czas_min"]]))
 
 mapa.save("mapa_atrakcji.html")
 webbrowser.open("mapa_atrakcji.html")
