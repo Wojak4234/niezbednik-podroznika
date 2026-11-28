@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    command: python main.py
+    volumes:
+      - .:/app
+
+  plan:
+    build: .
+    command: python main2.py
+    volumes:
+      - .:/app
