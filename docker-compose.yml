@@ -1,10 +1,13 @@
 services:
+  # Mapa wszystkich atrakcji -> mapa_atrakcji.html
   app:
     build: .
     command: python main.py
     volumes:
+      # katalog projektu, aby wygenerowane pliki HTML trafiały na hosta
       - .:/app
 
+  # Plan podróży -> konsola, mapa_atrakcji.html, kanban_planu.html
   plan:
     build: .
     command: python main2.py
