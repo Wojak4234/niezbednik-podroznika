@@ -1,3 +1,4 @@
+import pandas as pd
 import geopandas as gpd
 import random
 import webbrowser
@@ -6,27 +7,23 @@ from shapely.geometry import LineString
 from trip_functions.stworz_plan_podrozy import stworz_plan_podrozy
 
 # Preferencje (Wybiera uzytkownik)
-MIASTO = "Wiedeń"
+MIASTO = "Paryż"
 
-LICZBA_DNI = 2
+LICZBA_DNI = 4
 LICZBA_GODZIN = 8
 
-pref_hist = random.random()
-pref_rozr = random.random()
-pref_natu = random.random()
+pref_hist = 0.3
+pref_rozr = 0.4
+pref_natu = 0.3
 
 
 
 # Selekcja atrakcji z 1 miasta
+atrybuty = pd.read_csv("atrakcje_atrybuty.csv")
+
 gdf = gpd.read_file("atrakcje.geojson")
+gdf = gdf.merge(atrybuty, on="ID")
 gdf_miasto = gdf[gdf["Miasto"] == MIASTO]
-
-# Te parametry będą dopisane do danych
-gdf_miasto['ciekawosc'] = random.random()
-gdf_miasto['historia'] = random.random()
-gdf_miasto['rozrywka'] = random.random()
-gdf_miasto['natura'] = random.random()
-
 
 wycieczka = stworz_plan_podrozy(gdf_miasto, LICZBA_DNI, LICZBA_GODZIN, pref_hist, pref_rozr, pref_natu)
 
