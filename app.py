@@ -17,15 +17,16 @@ from PIL import Image, ImageDraw, ImageFont
 
 from trip_functions.stworz_plan_podrozy import stworz_plan_podrozy
 
-app = FastAPI(title="Niezbędnik Podróżnika")
+app = FastAPI(title="Niezbędnik Podróżnika") #utworzenie aplikacji fastAPI
 
-atrybuty = pd.read_csv("atrakcje_atrybuty.csv")
+atrybuty = pd.read_csv("atrakcje_atrybuty.csv") #wczytanie tabeli z atrakcjami
 gdf = gpd.read_file("atrakcje.geojson").merge(atrybuty, on="ID")
 
+# klucz API google oraz kolory używane do oznaczania poszczególnych dni
 GOOGLE_API_KEY_ENV = os.getenv("GOOGLE_API_KEY", "")
 KOLORY_HEX = ["#2563eb", "#16a34a", "#9333ea", "#ea580c", "#dc2626", "#0891b2", "#ca8a04"]
 
-
+# określenie danych, które użytkownik musi przesłać, aby wygenerować plan
 class PlanRequest(BaseModel):
     miasto: str
     liczba_dni: int
@@ -38,7 +39,8 @@ class PlanRequest(BaseModel):
     tryb_podrozy: str = "OPTIMAL"  # "OPTIMAL", "WALK" lub "TRANSIT"
     api_key: Optional[str] = None
 
-
+# funkcja pobiera z google maps trasę między dwoma punktami
+# zwraca przebieg trasy, czas przejazdu i jaki dokładnie transport wybrać
 def pobierz_trase_google(start_latlon, end_latlon, api_key, tryb="WALK"):
     url = "https://routes.googleapis.com/directions/v2:computeRoutes"
     headers = {
@@ -60,6 +62,7 @@ def pobierz_trase_google(start_latlon, end_latlon, api_key, tryb="WALK"):
             punkty = polyline.decode(route["polyline"]["encodedPolyline"])
             czas_min = round(int(route["duration"].replace("s", "")) / 60)
 
+            # informacje o liniach i przystankach komunikacji miejskiej
             etapy_transit = []
             for leg in route.get("legs", []):
                 for step in leg.get("steps", []):
@@ -84,10 +87,10 @@ def pobierz_trase_google(start_latlon, end_latlon, api_key, tryb="WALK"):
         pass
     return None, None, None
 
-
+# przygotowanie dane planu podróży, połączenie planu z informacjami o trasach i czasie
 def zbuduj_dane_planu(req: PlanRequest):
     gdf_miasto = gdf[gdf["Miasto"] == req.miasto].copy()
-    # Dla wstępnego planowania (klastrowania) tryb OPTIMAL i TRANSIT zakładają szybsze przemieszczanie na długich dystansach
+    # dla wstępnego planowania (klastrowania) tryb OPTIMAL i TRANSIT zakładają szybsze przemieszczanie na długich dystansach
     tryb_planista = "Pieszo" if req.tryb_podrozy == "WALK" else "Komunikacja miejska"
     klucz = req.api_key or GOOGLE_API_KEY_ENV
 
@@ -102,15 +105,18 @@ def zbuduj_dane_planu(req: PlanRequest):
         tryb_podrozy=tryb_planista
     )
 
+    # przygotowanie dodatkowych informacji o atrakcjach
     atrakcje_meta = gdf_miasto.set_index("Nazwa_atrakcji")[["Kategoria", "Opis", "Y", "X"]].to_dict("index")
     dni_wynik = {}
 
+    # przetwarzanie plany osobno dla każdego dnia
     for dzien, grupa in wycieczka.groupby("dzien"):
         dzien_int = int(dzien)
         elementy = []
         odcinki_trasy = []
         czas_laczny = 0
 
+        # rozdzielenie atrakcji od odcinków przeznaczonych na transport
         for _, row in grupa.iterrows():
             if row["rodzaj"] == "atrakcja":
                 meta = atrakcje_meta.get(row["nazwa"], {})
@@ -124,7 +130,7 @@ def zbuduj_dane_planu(req: PlanRequest):
                     "lat": float(row["start_lat"]),
                     "lon": float(row["start_lon"])
                 })
-            else:
+            else: # domyślnie odcinek jest jako linia prosta między punktami
                 start_pt = (float(row["start_lat"]), float(row["start_lon"]))
                 end_pt = (float(row["end_lat"]), float(row["end_lon"]))
                 punkty_linii = [start_pt, end_pt]
@@ -132,15 +138,15 @@ def zbuduj_dane_planu(req: PlanRequest):
                 czy_transit = (req.tryb_podrozy == "TRANSIT")
                 opis_ruchu = "Komunikacja miejska" if czy_transit else "Pieszo"
 
-                if klucz:
+                if klucz: # jeśli jest klucz API, pobierana jest dokładna trasa z Google Maps
                     if req.tryb_podrozy == "OPTIMAL":
-                        # 1. Sprawdzamy czas pieszo
+                        # sprawdzenie czasu pieszo
                         w_pts, w_min, w_opis = pobierz_trase_google(start_pt, end_pt, klucz, "WALK")
                         if w_pts is not None and w_min <= 30:
                             punkty_linii, czas_odcinka, opis_ruchu = w_pts, w_min, w_opis
                             czy_transit = False
                         else:
-                            # 2. Powyżej 30 min pieszo -> przełączamy na komunikację miejską
+                            # powyżej 30 min pieszo -> przełączenie na komunikację miejską
                             t_pts, t_min, t_opis = pobierz_trase_google(start_pt, end_pt, klucz, "TRANSIT")
                             if t_pts is not None:
                                 punkty_linii, czas_odcinka, opis_ruchu = t_pts, t_min, t_opis
@@ -153,7 +159,7 @@ def zbuduj_dane_planu(req: PlanRequest):
                         if g_pts is not None:
                             punkty_linii, czas_odcinka, opis_ruchu = g_pts, g_min, g_opis
                 else:
-                    # Tryb offline (bez klucza Google API) dla OPTIMAL:
+                    # tryb offline (bez klucza Google API) dla OPTIMAL:
                     # w stworz_plan_podrozy przy tryb_planista="Komunikacja miejska" prędkość to 12 km/h,
                     # więc odpowiednik > 30 min pieszo (4.5 km/h, czyli > 2.25 km) to > 11 min w trybie 12 km/h
                     if req.tryb_podrozy == "OPTIMAL":
@@ -166,6 +172,7 @@ def zbuduj_dane_planu(req: PlanRequest):
                             opis_ruchu = "Komunikacja miejska"
                             czy_transit = True
 
+                # dodanie czasu przejazdu i informacji o odcinku do wyniku dnia
                 czas_laczny += czas_odcinka
                 elementy.append({
                     "rodzaj": "przejscie",
@@ -188,6 +195,7 @@ def zbuduj_dane_planu(req: PlanRequest):
 
     return dni_wynik
 
+# funkcja tworzy obraz mapy z trasami
 def generuj_obraz_mapy(dni_wynik, nocleg_lat, nocleg_lon):
     """Renderuje statyczną mapę PNG na czystym podkładzie Google Maps."""
     m = StaticMap(
@@ -207,7 +215,7 @@ def generuj_obraz_mapy(dni_wynik, nocleg_lat, nocleg_lon):
                 m.add_marker(CircleMarker((el["lon"], el["lat"]), "#ffffff", 20))
                 m.add_marker(CircleMarker((el["lon"], el["lat"]), kolor, 15))
 
-    # Marker noclegu
+    # marker noclegu
     m.add_marker(CircleMarker((nocleg_lon, nocleg_lat), "#000000", 24))
     m.add_marker(CircleMarker((nocleg_lon, nocleg_lat), "#facc15", 16))
 
@@ -219,6 +227,7 @@ def generuj_obraz_mapy(dni_wynik, nocleg_lat, nocleg_lon):
     except Exception:
         font = ImageFont.load_default()
 
+    # przeliczenie współrzędnych geo na współrzędne mapy
     def lon_to_x(lon, zoom):
         return ((lon + 180.0) / 360.0) * (2 ** zoom)
 
@@ -226,6 +235,7 @@ def generuj_obraz_mapy(dni_wynik, nocleg_lat, nocleg_lon):
         lat_rad = math.radians(lat)
         return (1.0 - math.log(math.tan(lat_rad) + (1.0 / math.cos(lat_rad))) / math.pi) / 2.0 * (2 ** zoom)
 
+    # dodanie etykiet z numerem dnia i kolejnością atrakcji
     licznik_etykiet = 0
     for dzien, info in dni_wynik.items():
         nr = 1
@@ -243,17 +253,18 @@ def generuj_obraz_mapy(dni_wynik, nocleg_lat, nocleg_lon):
                 nr += 1
                 licznik_etykiet += 1
 
+    # zapis mapy do bufora pamięci
     buf = io.BytesIO()
     image.save(buf, format="PNG")
     buf.seek(0)
     return buf
 
-
+# strona główna aplikacji - zwraca plik html interfejsu użytkownika
 @app.get("/")
 def index():
     return FileResponse("static/index.html")
 
-
+# zwraca listę miast wraz ze współrzędnymi geograficznymi atrakcji
 @app.get("/api/miasta")
 def get_miasta():
     miasta_info = {}
@@ -264,12 +275,13 @@ def get_miasta():
         }
     return miasta_info
 
-
+# endpoint API odpowiedzialny za wygenerowanie planu w formacie danych
 @app.post("/api/plan")
 def generuj_plan(req: PlanRequest):
     return {"dni": zbuduj_dane_planu(req)}
 
-
+# generuje dokument PDF z planem
+# zawiera plan podróży, mapę, szczegóły trasy dla każdego dnia
 @app.post("/api/pdf")
 def generuj_pdf(req: PlanRequest):
     dni_wynik = zbuduj_dane_planu(req)
@@ -279,11 +291,13 @@ def generuj_pdf(req: PlanRequest):
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
 
+    # fonty
     font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
     font_bold_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
     pdf.add_font("DejaVu", "", font_path)
     pdf.add_font("DejaVu", "B", font_bold_path)
 
+    # tytuł dokumentu i podstawowe informacje o wycieczce
     pdf.set_font("DejaVu", "B", 18)
     pdf.cell(0, 10, f"Plan podróży: {req.miasto}", new_x="LMARGIN", new_y="NEXT")
 
@@ -305,6 +319,7 @@ def generuj_pdf(req: PlanRequest):
     pdf.cell(0, 6, f"Tryb: {tryb_txt}", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
 
+    # umieszczenie mapy
     pdf.image(mapa_buf, x=10, w=190)
     pdf.set_font("DejaVu", "", 8)
     pdf.cell(0, 5, "Legenda mapy: Żółty punkt = Nocleg (Start/Meta) | Etykiety [Dzień.Punkt] = kolejność zwiedzania", new_x="LMARGIN", new_y="NEXT")
@@ -324,6 +339,7 @@ def generuj_pdf(req: PlanRequest):
         pdf.cell(0, 8, f"  Dzień {dzien} (łączny czas: {godz} godz. {mins} min)", fill=True, new_x="LMARGIN", new_y="NEXT")
         pdf.ln(2)
 
+        # wypisanie atrakcji i przejść w kolejności zaplanowanej dla danego dnia
         nr_punktu = 1
         for el in info["elementy"]:
             if el["rodzaj"] == "atrakcja":
