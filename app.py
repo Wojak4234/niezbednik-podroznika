@@ -1,4 +1,5 @@
 import math
+import unicodedata
 import io
 import os
 import requests
@@ -187,31 +188,34 @@ def zbuduj_dane_planu(req: PlanRequest):
 
     return dni_wynik
 
-
 def generuj_obraz_mapy(dni_wynik, nocleg_lat, nocleg_lon):
-    """Renderuje statyczną mapę PNG z trasami, noclegiem i ponumerowanymi atrakcjami."""
-    m = StaticMap(1100, 620, url_template="https://tile.openstreetmap.org/{z}/{x}/{y}.png")
+    """Renderuje statyczną mapę PNG na czystym podkładzie Google Maps."""
+    m = StaticMap(
+        1100, 620,
+        url_template="https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&apistyle=s.t:2|p.v:off"
+    )
 
     for idx, (dzien, info) in enumerate(dni_wynik.items()):
         kolor = KOLORY_HEX[idx % len(KOLORY_HEX)]
         for trasa in info["trasy"]:
             coords_lonlat = [(pt[1], pt[0]) for pt in trasa["punkty"]]
             if len(coords_lonlat) >= 2:
-                m.add_line(Line(coords_lonlat, kolor, 4))
+                m.add_line(Line(coords_lonlat, kolor, 5))
 
         for el in info["elementy"]:
             if el["rodzaj"] == "atrakcja":
-                m.add_marker(CircleMarker((el["lon"], el["lat"]), "#ffffff", 18))
-                m.add_marker(CircleMarker((el["lon"], el["lat"]), kolor, 14))
+                m.add_marker(CircleMarker((el["lon"], el["lat"]), "#ffffff", 20))
+                m.add_marker(CircleMarker((el["lon"], el["lat"]), kolor, 15))
 
-    m.add_marker(CircleMarker((nocleg_lon, nocleg_lat), "#000000", 22))
-    m.add_marker(CircleMarker((nocleg_lon, nocleg_lat), "#facc15", 14))
+    # Marker noclegu
+    m.add_marker(CircleMarker((nocleg_lon, nocleg_lat), "#000000", 24))
+    m.add_marker(CircleMarker((nocleg_lon, nocleg_lat), "#facc15", 16))
 
     image = m.render()
 
     draw = ImageDraw.Draw(image)
     try:
-        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 11)
+        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 12)
     except Exception:
         font = ImageFont.load_default()
 
@@ -222,6 +226,7 @@ def generuj_obraz_mapy(dni_wynik, nocleg_lat, nocleg_lon):
         lat_rad = math.radians(lat)
         return (1.0 - math.log(math.tan(lat_rad) + (1.0 / math.cos(lat_rad))) / math.pi) / 2.0 * (2 ** zoom)
 
+    licznik_etykiet = 0
     for dzien, info in dni_wynik.items():
         nr = 1
         for el in info["elementy"]:
@@ -229,9 +234,14 @@ def generuj_obraz_mapy(dni_wynik, nocleg_lat, nocleg_lon):
                 px = int(m._x_to_px(lon_to_x(el["lon"], m.zoom)))
                 py = int(m._y_to_px(lat_to_y(el["lat"], m.zoom)))
                 etykieta = f"{dzien}.{nr}"
-                draw.rectangle([px - 12, py - 24, px + 14, py - 10], fill="#111827")
-                draw.text((px - 10, py - 23), etykieta, fill="#ffffff", font=font)
+
+                # Naprzemienne przesunięcie etykiety (nad lub pod punktem), aby uniknąć nakładania
+                offset_y = -27 if licznik_etykiet % 2 == 0 else 11
+                draw.rectangle([px - 14, py + offset_y, px + 16, py + offset_y + 15], fill="#111827", outline="#ffffff", width=1)
+                draw.text((px - 10, py + offset_y + 1), etykieta, fill="#ffffff", font=font)
+
                 nr += 1
+                licznik_etykiet += 1
 
     buf = io.BytesIO()
     image.save(buf, format="PNG")
@@ -334,11 +344,12 @@ def generuj_pdf(req: PlanRequest):
                 pdf.multi_cell(0, 5, f"-> {el['nazwa']} | Transport: {el['opis_ruchu']} ({el['czas_min']} min)", new_x="LMARGIN", new_y="NEXT")
         pdf.ln(4)
 
+    nazwa_pliku = unicodedata.normalize("NFKD", req.miasto).encode("ascii", "ignore").decode("ascii")
     pdf_bytes = bytes(pdf.output())
     return StreamingResponse(
         io.BytesIO(pdf_bytes),
         media_type="application/pdf",
-        headers={"Content-Disposition": f"attachment; filename=Plan_podrozy_{req.miasto}.pdf"}
+        headers={"Content-Disposition": f"attachment; filename=Plan_podrozy_{nazwa_pliku}.pdf"}
     )
 
 
