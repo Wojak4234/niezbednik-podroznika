@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <title>Niezbędnik Podróżnika</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    // aspekty wizualne
     <style>
         * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
         body { margin: 0; display: flex; height: 100vh; overflow: hidden; }
@@ -71,7 +73,7 @@
     </div>
 
     <div>
-        <label>Google Routes API Key (opcjonalnie)</label>
+        <label>Google Routes API Key (opcjonalnie)</label> // jeśli klucz API nie byłby podpięty to użytkownik może podać swój
         <input type="password" id="apiKey" placeholder="Wklej klucz lub ustaw w Docker ENV">
     </div>
 
@@ -123,6 +125,7 @@
     let warstwyDni = L.layerGroup().addTo(map);
     let layerControl = L.control.layers(baseMaps, {}).addTo(map);
 
+    // funkcja ustawia miejsce noclegu na mapie i aktualizuje jego znacznik
     function ustawNocleg(lat, lon) {
         noclegCoords = [lat, lon];
         if (noclegMarker) map.removeLayer(noclegMarker);
@@ -139,6 +142,7 @@
         generujPlan();
     });
 
+    // funkcja pobiera preferencje użytkownika co do atrakcji i przelicza je na wartości procentowe
     function pobierzWagi() {
         const h = +document.getElementById('hist').value;
         const r = +document.getElementById('rozr').value;
@@ -152,6 +156,7 @@
         };
     }
 
+    // funkcja zbiera dane z formularza i przygotowuje je do wysłania do API
     function budujPayload() {
         const w = pobierzWagi();
         return {
@@ -177,6 +182,7 @@
         });
     });
 
+    // funkcja pobiera miasta z API, uzupełnia listę i ustawia początkowy widok mapy
     async function init() {
         const res = await fetch('/api/miasta');
         miastaData = await res.json();
@@ -201,6 +207,7 @@
         generujPlan();
     }
 
+    // funkcja pobiera plan podróży z API i wyświetla trasy oraz atrakcje na mapie
     async function generujPlan() {
         const btn = document.getElementById('btnGeneruj');
         btn.disabled = true;
