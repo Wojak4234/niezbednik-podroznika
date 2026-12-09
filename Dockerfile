@@ -1,15 +1,22 @@
-FROM python:3.11-slim
+FROM debian:bookworm-slim
 
 WORKDIR /app
 
-# Zależności systemowe wymagane przez geopandas / pyproj / shapely
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgdal-dev \
-    g++ \
+    python3 \
+    python3-pip \
+    python3-geopandas \
+    python3-pandas \
+    python3-shapely \
+    python3-pyproj \
+    python3-sklearn \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip3 install --no-cache-dir --break-system-packages \
+    fastapi \
+    uvicorn \
+    requests \
+    polyline
 
 COPY . .
 

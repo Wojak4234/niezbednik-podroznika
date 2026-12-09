@@ -85,15 +85,36 @@
     const KOLORY = ["#2563eb", "#16a34a", "#9333ea", "#ea580c", "#dc2626", "#0891b2", "#ca8a04"];
     const map = L.map('map').setView([48.8566, 2.3522], 13);
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO'
-    }).addTo(map);
+    const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    });
+
+    const esriStreet = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri'
+    });
+
+    const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri'
+    });
+
+    const googleClean = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&apistyle=s.t:2|p.v:off', {
+        attribution: 'Google'
+    });
+
+    esriStreet.addTo(map);
+
+    const baseMaps = {
+        "Esri Street": esriStreet,
+        "OpenStreetMap": osm,
+        "Google Maps (czysty)": googleClean,
+        "Satelita (Esri)": esriSat
+    };
 
     let miastaData = {};
     let noclegMarker = null;
     let noclegCoords = [48.8566, 2.3522];
     let warstwyDni = L.layerGroup().addTo(map);
-    let layerControl = L.control.layers(null, {}).addTo(map);
+    let layerControl = L.control.layers(baseMaps, {}).addTo(map);
 
     function ustawNocleg(lat, lon) {
         noclegCoords = [lat, lon];
@@ -158,79 +179,95 @@
     }
 
     async function generujPlan() {
-        const w = pobierzWagi();
-        const payload = {
-            miasto: document.getElementById('miasto').value,
-            liczba_dni: +document.getElementById('dni').value,
-            liczba_godzin: +document.getElementById('godziny').value,
-            pref_hist: w.hist,
-            pref_rozr: w.rozr,
-            pref_natu: w.natu,
-            nocleg_lat: noclegCoords[0],
-            nocleg_lon: noclegCoords[1],
-            tryb_podrozy: document.getElementById('tryb').value,
-            api_key: document.getElementById('apiKey').value || null
-        };
+        const btn = document.getElementById('btnGeneruj');
+        btn.disabled = true;
+        btn.textContent = "Obliczanie trasy...";
 
-        const res = await fetch('/api/plan', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-        const data = await res.json();
+        try {
+            const w = pobierzWagi();
+            const payload = {
+                miasto: document.getElementById('miasto').value,
+                liczba_dni: +document.getElementById('dni').value,
+                liczba_godzin: +document.getElementById('godziny').value,
+                pref_hist: w.hist,
+                pref_rozr: w.rozr,
+                pref_natu: w.natu,
+                nocleg_lat: noclegCoords[0],
+                nocleg_lon: noclegCoords[1],
+                tryb_podrozy: document.getElementById('tryb').value,
+                api_key: document.getElementById('apiKey').value || null
+            };
 
-        // Czyszczenie poprzednich warstw
-        map.removeControl(layerControl);
-        layerControl = L.control.layers(null, {}).addTo(map);
-        warstwyDni.clearLayers();
-
-        const harmDiv = document.getElementById('harmonogram');
-        harmDiv.innerHTML = '';
-
-        Object.entries(data.dni).forEach(([dzien, info], idx) => {
-            const kolor = KOLORY[idx % KOLORY.length];
-            const grupaDnia = L.layerGroup().addTo(warstwyDni);
-            layerControl.addOverlay(grupaDnia, `<span style="color:${kolor};font-weight:bold;">Dzień ${dzien}</span>`);
-
-            // Rysowanie linii tras
-            info.trasy.forEach(trasa => {
-                L.polyline(trasa.punkty, {
-                    color: kolor,
-                    weight: 4,
-                    opacity: 0.85,
-                    dashArray: payload.tryb_podrozy === "TRANSIT" ? "6, 6" : null
-                }).bindTooltip(trasa.opis).addTo(grupaDnia);
+            const res = await fetch('/api/plan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
             });
 
-            // Budowanie karty harmonogramu + markerów
-            const card = document.createElement('div');
-            card.className = 'day-card';
-            const godz = Math.floor(info.czas_laczny_min / 60);
-            const min = info.czas_laczny_min % 60;
-            card.innerHTML = `<div class="day-header"><span class="dot" style="background:${kolor}"></span>Dzień ${dzien} (${godz}h ${min}m)</div>`;
+            if (!res.ok) {
+                const errText = await res.text();
+                alert("Błąd serwera (" + res.status + "): " + errText);
+                return;
+            }
 
-            let nrPunktu = 1;
-            info.elementy.forEach(el => {
-                const step = document.createElement('div');
-                if (el.rodzaj === 'atrakcja') {
-                    step.className = 'step';
-                    step.innerHTML = `<b>#${nrPunktu} ${el.nazwa}</b> (${el.czas_min} min)`;
+            const data = await res.json();
 
-                    L.circleMarker([el.lat, el.lon], {
-                        radius: 8, fillColor: kolor, color: "#fff", weight: 2, fillOpacity: 1
-                    }).bindPopup(`<b>Dzień ${dzien} (#${nrPunktu}): ${el.nazwa}</b><br><i>${el.kategoria}</i> (${el.czas_min} min)<br><hr>${el.opis}`)
-                      .bindTooltip(`#${nrPunktu} ${el.nazwa}`)
-                      .addTo(grupaDnia);
+            map.removeControl(layerControl);
+            layerControl = L.control.layers(baseMaps, {}).addTo(map);
+            warstwyDni.clearLayers();
 
-                    nrPunktu++;
-                } else {
-                    step.className = 'step transit';
-                    step.textContent = `↳ ${el.nazwa} [${el.opis_ruchu}: ${el.czas_min} min]`;
-                }
-                card.appendChild(step);
+            const harmDiv = document.getElementById('harmonogram');
+            harmDiv.innerHTML = '';
+
+            Object.entries(data.dni).forEach(([dzien, info], idx) => {
+                const kolor = KOLORY[idx % KOLORY.length];
+                const grupaDnia = L.layerGroup().addTo(warstwyDni);
+                layerControl.addOverlay(grupaDnia, `<span style="color:${kolor};font-weight:bold;">Dzień ${dzien}</span>`);
+
+                info.trasy.forEach(trasa => {
+                    L.polyline(trasa.punkty, {
+                        color: kolor,
+                        weight: 4,
+                        opacity: 0.85,
+                        dashArray: payload.tryb_podrozy === "TRANSIT" ? "6, 6" : null
+                    }).bindTooltip(trasa.opis).addTo(grupaDnia);
+                });
+
+                const card = document.createElement('div');
+                card.className = 'day-card';
+                const godz = Math.floor(info.czas_laczny_min / 60);
+                const min = info.czas_laczny_min % 60;
+                card.innerHTML = `<div class="day-header"><span class="dot" style="background:${kolor}"></span>Dzień ${dzien} (${godz}h ${min}m)</div>`;
+
+                let nrPunktu = 1;
+                info.elementy.forEach(el => {
+                    const step = document.createElement('div');
+                    if (el.rodzaj === 'atrakcja') {
+                        step.className = 'step';
+                        step.innerHTML = `<b>#${nrPunktu} ${el.nazwa}</b> (${el.czas_min} min)`;
+
+                        L.circleMarker([el.lat, el.lon], {
+                            radius: 8, fillColor: kolor, color: "#fff", weight: 2, fillOpacity: 1
+                        }).bindPopup(`<b>Dzień ${dzien} (#${nrPunktu}): ${el.nazwa}</b><br><i>${el.kategoria}</i> (${el.czas_min} min)<br><hr>${el.opis}`)
+                          .bindTooltip(`#${nrPunktu} ${el.nazwa}`)
+                          .addTo(grupaDnia);
+
+                        nrPunktu++;
+                    } else {
+                        step.className = 'step transit';
+                        step.textContent = `↳ ${el.nazwa} [${el.opis_ruchu}: ${el.czas_min} min]`;
+                    }
+                    card.appendChild(step);
+                });
+                harmDiv.appendChild(card);
             });
-            harmDiv.appendChild(card);
-        });
+        } catch (err) {
+            console.error(err);
+            alert("Błąd połączenia z API: " + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Wyznacz optymalny plan";
+        }
     }
 
     document.getElementById('btnGeneruj').addEventListener('click', generujPlan);
