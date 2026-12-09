@@ -64,8 +64,9 @@
     <div>
         <label>Tryb przemieszczania się</label>
         <select id="tryb">
-            <option value="WALK">🚶 Pieszo</option>
-            <option value="TRANSIT">🚇 Komunikacja miejska (Google API)</option>
+            <option value="OPTIMAL" selected>⚡ Optymalnie (pieszo ≤ 30 min, dalej komunikacja)</option>
+            <option value="TRANSIT">🚇 Tylko komunikacja miejska</option>
+            <option value="WALK">🚶 Tylko pieszo</option>
         </select>
     </div>
 
@@ -74,7 +75,7 @@
         <input type="password" id="apiKey" placeholder="Wklej klucz lub ustaw w Docker ENV">
     </div>
 
-    <div class="hint">📍 <b>Kliknij na mapie</b>, aby ustawić miejsce swojego noclegu (start i meta każdego dnia).</div>
+    <div class="hint">📍 <b>Kliknij na mapie</b>, aby ustawić miejsce swojego noclegu. Linia ciągła = spacer, przerywana = komunikacja.</div>
 
     <div class="row">
         <button id="btnGeneruj">Wyznacz plan</button>
@@ -237,7 +238,7 @@
                         color: kolor,
                         weight: 4,
                         opacity: 0.85,
-                        dashArray: payload.tryb_podrozy === "TRANSIT" ? "6, 6" : null
+                        dashArray: trasa.czy_transit ? "7, 7" : null
                     }).bindTooltip(trasa.opis).addTo(grupaDnia);
                 });
 
@@ -263,7 +264,8 @@
                         nrPunktu++;
                     } else {
                         step.className = 'step transit';
-                        step.textContent = `↳ ${el.nazwa} [${el.opis_ruchu}: ${el.czas_min} min]`;
+                        const ikona = el.czy_transit ? "🚇" : "🚶";
+                        step.textContent = `${ikona} ${el.nazwa} [${el.opis_ruchu}: ${el.czas_min} min]`;
                     }
                     card.appendChild(step);
                 });

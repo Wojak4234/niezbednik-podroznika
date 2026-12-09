@@ -34,7 +34,7 @@ class PlanRequest(BaseModel):
     pref_natu: float
     nocleg_lat: float
     nocleg_lon: float
-    tryb_podrozy: str = "WALK"
+    tryb_podrozy: str = "OPTIMAL"  # "OPTIMAL", "WALK" lub "TRANSIT"
     api_key: Optional[str] = None
 
 
@@ -86,7 +86,8 @@ def pobierz_trase_google(start_latlon, end_latlon, api_key, tryb="WALK"):
 
 def zbuduj_dane_planu(req: PlanRequest):
     gdf_miasto = gdf[gdf["Miasto"] == req.miasto].copy()
-    tryb_opis = "Komunikacja miejska" if req.tryb_podrozy == "TRANSIT" else "Pieszo"
+    # Dla wstępnego planowania (klastrowania) tryb OPTIMAL i TRANSIT zakładają szybsze przemieszczanie na długich dystansach
+    tryb_planista = "Pieszo" if req.tryb_podrozy == "WALK" else "Komunikacja miejska"
     klucz = req.api_key or GOOGLE_API_KEY_ENV
 
     wycieczka = stworz_plan_podrozy(
@@ -97,7 +98,7 @@ def zbuduj_dane_planu(req: PlanRequest):
         req.pref_rozr,
         req.pref_natu,
         nocleg_lat_lon=(req.nocleg_lat, req.nocleg_lon),
-        tryb_podrozy=tryb_opis
+        tryb_podrozy=tryb_planista
     )
 
     atrakcje_meta = gdf_miasto.set_index("Nazwa_atrakcji")[["Kategoria", "Opis", "Y", "X"]].to_dict("index")
@@ -127,24 +128,54 @@ def zbuduj_dane_planu(req: PlanRequest):
                 end_pt = (float(row["end_lat"]), float(row["end_lon"]))
                 punkty_linii = [start_pt, end_pt]
                 czas_odcinka = int(row["czas_min"])
-                opis_ruchu = tryb_opis
+                czy_transit = (req.tryb_podrozy == "TRANSIT")
+                opis_ruchu = "Komunikacja miejska" if czy_transit else "Pieszo"
 
                 if klucz:
-                    g_pts, g_min, g_opis = pobierz_trase_google(start_pt, end_pt, klucz, req.tryb_podrozy)
-                    if g_pts:
-                        punkty_linii = g_pts
-                        czas_odcinka = g_min
-                        opis_ruchu = g_opis
+                    if req.tryb_podrozy == "OPTIMAL":
+                        # 1. Sprawdzamy czas pieszo
+                        w_pts, w_min, w_opis = pobierz_trase_google(start_pt, end_pt, klucz, "WALK")
+                        if w_pts is not None and w_min <= 30:
+                            punkty_linii, czas_odcinka, opis_ruchu = w_pts, w_min, w_opis
+                            czy_transit = False
+                        else:
+                            # 2. Powyżej 30 min pieszo -> przełączamy na komunikację miejską
+                            t_pts, t_min, t_opis = pobierz_trase_google(start_pt, end_pt, klucz, "TRANSIT")
+                            if t_pts is not None:
+                                punkty_linii, czas_odcinka, opis_ruchu = t_pts, t_min, t_opis
+                                czy_transit = True
+                            elif w_pts is not None:
+                                punkty_linii, czas_odcinka, opis_ruchu = w_pts, w_min, w_opis
+                                czy_transit = False
+                    else:
+                        g_pts, g_min, g_opis = pobierz_trase_google(start_pt, end_pt, klucz, req.tryb_podrozy)
+                        if g_pts is not None:
+                            punkty_linii, czas_odcinka, opis_ruchu = g_pts, g_min, g_opis
+                else:
+                    # Tryb offline (bez klucza Google API) dla OPTIMAL:
+                    # w stworz_plan_podrozy przy tryb_planista="Komunikacja miejska" prędkość to 12 km/h,
+                    # więc odpowiednik > 30 min pieszo (4.5 km/h, czyli > 2.25 km) to > 11 min w trybie 12 km/h
+                    if req.tryb_podrozy == "OPTIMAL":
+                        szacowany_pieszo = round(czas_odcinka * (12.0 / 4.5))
+                        if szacowany_pieszo <= 30:
+                            czas_odcinka = szacowany_pieszo
+                            opis_ruchu = "Pieszo"
+                            czy_transit = False
+                        else:
+                            opis_ruchu = "Komunikacja miejska"
+                            czy_transit = True
 
                 czas_laczny += czas_odcinka
                 elementy.append({
                     "rodzaj": "przejscie",
                     "nazwa": row["nazwa"],
                     "czas_min": czas_odcinka,
-                    "opis_ruchu": opis_ruchu
+                    "opis_ruchu": opis_ruchu,
+                    "czy_transit": czy_transit
                 })
                 odcinki_trasy.append({
                     "punkty": punkty_linii,
+                    "czy_transit": czy_transit,
                     "opis": f"{row['nazwa']} ({opis_ruchu}, {czas_odcinka} min)"
                 })
 
@@ -173,13 +204,11 @@ def generuj_obraz_mapy(dni_wynik, nocleg_lat, nocleg_lon):
                 m.add_marker(CircleMarker((el["lon"], el["lat"]), "#ffffff", 18))
                 m.add_marker(CircleMarker((el["lon"], el["lat"]), kolor, 14))
 
-    # Marker noclegu
     m.add_marker(CircleMarker((nocleg_lon, nocleg_lat), "#000000", 22))
     m.add_marker(CircleMarker((nocleg_lon, nocleg_lat), "#facc15", 14))
 
     image = m.render()
 
-    # Nanoszenie etykiet [Dzień.Punkt] na wyrenderowany obrazek (projekcja Web Mercator)
     draw = ImageDraw.Draw(image)
     try:
         font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 11)
@@ -240,34 +269,37 @@ def generuj_pdf(req: PlanRequest):
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
 
-    # Rejestracja czcionki z polskimi znakami
     font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
     font_bold_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
     pdf.add_font("DejaVu", "", font_path)
     pdf.add_font("DejaVu", "B", font_bold_path)
 
-    # Nagłówek dokumentu
     pdf.set_font("DejaVu", "B", 18)
     pdf.cell(0, 10, f"Plan podróży: {req.miasto}", new_x="LMARGIN", new_y="NEXT")
 
+    tryb_nazwy = {
+        "OPTIMAL": "Optymalnie (pieszo do 30 min, powyżej komunikacja)",
+        "TRANSIT": "Komunikacja miejska",
+        "WALK": "Pieszo"
+    }
+    tryb_txt = tryb_nazwy.get(req.tryb_podrozy, req.tryb_podrozy)
+
     pdf.set_font("DejaVu", "", 10)
-    tryb_txt = "Komunikacja miejska" if req.tryb_podrozy == "TRANSIT" else "Pieszo"
     pdf.set_text_color(80, 80, 80)
     pdf.cell(
         0, 6,
-        f"Liczba dni: {req.liczba_dni} | Czas dziennie: {req.liczba_godzin}h | Tryb: {tryb_txt} | "
+        f"Liczba dni: {req.liczba_dni} | Czas dziennie: {req.liczba_godzin}h | "
         f"Nocleg: {req.nocleg_lat:.4f}, {req.nocleg_lon:.4f}",
         new_x="LMARGIN", new_y="NEXT"
     )
+    pdf.cell(0, 6, f"Tryb: {tryb_txt}", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
 
-    # Osadzenie mapy
     pdf.image(mapa_buf, x=10, w=190)
     pdf.set_font("DejaVu", "", 8)
     pdf.cell(0, 5, "Legenda mapy: Żółty punkt = Nocleg (Start/Meta) | Etykiety [Dzień.Punkt] = kolejność zwiedzania", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(5)
 
-    # Szczegółowy harmonogram dla każdego dnia
     for idx, (dzien, info) in enumerate(dni_wynik.items()):
         hex_col = KOLORY_HEX[idx % len(KOLORY_HEX)].lstrip("#")
         r, g, b = tuple(int(hex_col[i:i+2], 16) for i in (0, 2, 4))
@@ -275,6 +307,7 @@ def generuj_pdf(req: PlanRequest):
         godz = info["czas_laczny_min"] // 60
         mins = info["czas_laczny_min"] % 60
 
+        pdf.set_x(pdf.l_margin)
         pdf.set_fill_color(r, g, b)
         pdf.set_text_color(255, 255, 255)
         pdf.set_font("DejaVu", "B", 12)
@@ -284,20 +317,21 @@ def generuj_pdf(req: PlanRequest):
         nr_punktu = 1
         for el in info["elementy"]:
             if el["rodzaj"] == "atrakcja":
+                pdf.set_x(pdf.l_margin)
                 pdf.set_text_color(20, 20, 20)
                 pdf.set_font("DejaVu", "B", 10)
-                pdf.multi_cell(0, 6, f"{dzien}.{nr_punktu}. {el['nazwa']} — zwiedzanie: {el['czas_min']} min ({el['kategoria']})")
+                pdf.multi_cell(0, 6, f"{dzien}.{nr_punktu}. {el['nazwa']} — zwiedzanie: {el['czas_min']} min ({el['kategoria']})", new_x="LMARGIN", new_y="NEXT")
                 if el.get("opis"):
+                    pdf.set_x(14)
                     pdf.set_text_color(90, 90, 90)
                     pdf.set_font("DejaVu", "", 9)
-                    pdf.set_x(14)
-                    pdf.multi_cell(0, 5, el["opis"])
+                    pdf.multi_cell(0, 5, str(el["opis"]), new_x="LMARGIN", new_y="NEXT")
                 nr_punktu += 1
             else:
+                pdf.set_x(14)
                 pdf.set_text_color(r, g, b)
                 pdf.set_font("DejaVu", "", 9)
-                pdf.set_x(14)
-                pdf.multi_cell(0, 5, f"-> {el['nazwa']} | Transport: {el['opis_ruchu']} ({el['czas_min']} min)")
+                pdf.multi_cell(0, 5, f"-> {el['nazwa']} | Transport: {el['opis_ruchu']} ({el['czas_min']} min)", new_x="LMARGIN", new_y="NEXT")
         pdf.ln(4)
 
     pdf_bytes = bytes(pdf.output())
