@@ -5,7 +5,7 @@
     <title>Niezbędnik Podróżnika</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
-    // aspekty wizualne
+    <!-- aspekty wizualne -->
     <style>
         * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
         body { margin: 0; display: flex; height: 100vh; overflow: hidden; }
@@ -73,7 +73,7 @@
     </div>
 
     <div>
-        <label>Google Routes API Key (opcjonalnie)</label> // jeśli klucz API nie byłby podpięty to użytkownik może podać swój
+        <label>Google Routes API Key (opcjonalnie)</label> <!-- jeśli klucz API nie byłby podpięty to użytkownik może podać swój -->
         <input type="password" id="apiKey" placeholder="Wklej klucz lub ustaw w Docker ENV">
     </div>
 
@@ -235,6 +235,7 @@
             const harmDiv = document.getElementById('harmonogram');
             harmDiv.innerHTML = '';
 
+            // utworzenie osobnej warstwy i karty dla każdego dnia
             Object.entries(data.dni).forEach(([dzien, info], idx) => {
                 const kolor = KOLORY[idx % KOLORY.length];
                 const grupaDnia = L.layerGroup().addTo(warstwyDni);
@@ -256,6 +257,7 @@
                 card.innerHTML = `<div class="day-header"><span class="dot" style="background:${kolor}"></span>Dzień ${dzien} (${godz}h ${min}m)</div>`;
 
                 let nrPunktu = 1;
+                // wyświetelnie atrakcji i przejazdów w odpowiedniej kolejności
                 info.elementy.forEach(el => {
                     const step = document.createElement('div');
                     if (el.rodzaj === 'atrakcja') {
@@ -284,8 +286,8 @@
             btn.disabled = false;
             btn.textContent = "Wyznacz plan";
         }
-    }
 
+    //funkcja wysyła dane do API, pobiera wygenerowany plik PDF
     async function pobierzPdf() {
         const btn = document.getElementById('btnPdf');
         btn.disabled = true;
