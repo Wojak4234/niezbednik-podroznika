@@ -7,7 +7,7 @@
     <style>
         * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
         body { margin: 0; display: flex; height: 100vh; overflow: hidden; }
-        #sidebar { width: 380px; background: #f8f9fa; border-right: 1px solid #ddd; padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+        #sidebar { width: 390px; background: #f8f9fa; border-right: 1px solid #ddd; padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
         #map { flex: 1; height: 100%; }
         h2 { margin: 0 0 6px 0; font-size: 1.3rem; }
         label { font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 4px; }
@@ -16,8 +16,11 @@
         .row > div { flex: 1; }
         .slider-box { background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #e2e5e9; }
         input[type="range"] { width: 100%; }
-        button { background: #2563eb; color: #fff; border: none; padding: 10px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.95rem; }
+        button { background: #2563eb; color: #fff; border: none; padding: 10px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.92rem; }
         button:hover { background: #1d4ed8; }
+        button.pdf-btn { background: #16a34a; }
+        button.pdf-btn:hover { background: #15803d; }
+        button:disabled { opacity: 0.6; cursor: wait; }
         .hint { font-size: 0.8rem; color: #555; background: #e0f2fe; padding: 8px; border-radius: 6px; }
         .day-card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 10px; margin-top: 8px; }
         .day-header { font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
@@ -73,7 +76,10 @@
 
     <div class="hint">📍 <b>Kliknij na mapie</b>, aby ustawić miejsce swojego noclegu (start i meta każdego dnia).</div>
 
-    <button id="btnGeneruj">Wyznacz optymalny plan</button>
+    <div class="row">
+        <button id="btnGeneruj">Wyznacz plan</button>
+        <button id="btnPdf" class="pdf-btn">📄 Pobierz PDF</button>
+    </div>
 
     <div id="harmonogram"></div>
 </div>
@@ -145,6 +151,22 @@
         };
     }
 
+    function budujPayload() {
+        const w = pobierzWagi();
+        return {
+            miasto: document.getElementById('miasto').value,
+            liczba_dni: +document.getElementById('dni').value,
+            liczba_godzin: +document.getElementById('godziny').value,
+            pref_hist: w.hist,
+            pref_rozr: w.rozr,
+            pref_natu: w.natu,
+            nocleg_lat: noclegCoords[0],
+            nocleg_lon: noclegCoords[1],
+            tryb_podrozy: document.getElementById('tryb').value,
+            api_key: document.getElementById('apiKey').value || null
+        };
+    }
+
     ['hist', 'rozr', 'natu'].forEach(id => {
         document.getElementById(id).addEventListener('input', () => {
             const w = pobierzWagi();
@@ -181,23 +203,10 @@
     async function generujPlan() {
         const btn = document.getElementById('btnGeneruj');
         btn.disabled = true;
-        btn.textContent = "Obliczanie trasy...";
+        btn.textContent = "Obliczanie...";
 
         try {
-            const w = pobierzWagi();
-            const payload = {
-                miasto: document.getElementById('miasto').value,
-                liczba_dni: +document.getElementById('dni').value,
-                liczba_godzin: +document.getElementById('godziny').value,
-                pref_hist: w.hist,
-                pref_rozr: w.rozr,
-                pref_natu: w.natu,
-                nocleg_lat: noclegCoords[0],
-                nocleg_lon: noclegCoords[1],
-                tryb_podrozy: document.getElementById('tryb').value,
-                api_key: document.getElementById('apiKey').value || null
-            };
-
+            const payload = budujPayload();
             const res = await fetch('/api/plan', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -205,8 +214,7 @@
             });
 
             if (!res.ok) {
-                const errText = await res.text();
-                alert("Błąd serwera (" + res.status + "): " + errText);
+                alert("Błąd serwera (" + res.status + "): " + await res.text());
                 return;
             }
 
@@ -262,15 +270,50 @@
                 harmDiv.appendChild(card);
             });
         } catch (err) {
-            console.error(err);
             alert("Błąd połączenia z API: " + err.message);
         } finally {
             btn.disabled = false;
-            btn.textContent = "Wyznacz optymalny plan";
+            btn.textContent = "Wyznacz plan";
+        }
+    }
+
+    async function pobierzPdf() {
+        const btn = document.getElementById('btnPdf');
+        btn.disabled = true;
+        btn.textContent = "Generowanie PDF...";
+
+        try {
+            const payload = budujPayload();
+            const res = await fetch('/api/pdf', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                alert("Błąd generowania PDF (" + res.status + "): " + await res.text());
+                return;
+            }
+
+            const blob = await res.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Plan_podrozy_${payload.miasto}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (err) {
+            alert("Błąd pobierania PDF: " + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "📄 Pobierz PDF";
         }
     }
 
     document.getElementById('btnGeneruj').addEventListener('click', generujPlan);
+    document.getElementById('btnPdf').addEventListener('click', pobierzPdf);
     init();
 </script>
 </body>
