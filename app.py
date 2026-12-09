@@ -1,3 +1,4 @@
+import math
 import io
 import os
 import requests
@@ -160,7 +161,6 @@ def generuj_obraz_mapy(dni_wynik, nocleg_lat, nocleg_lon):
     """Renderuje statyczną mapę PNG z trasami, noclegiem i ponumerowanymi atrakcjami."""
     m = StaticMap(1100, 620, url_template="https://tile.openstreetmap.org/{z}/{x}/{y}.png")
 
-    # Rysowanie tras (staticmap wymaga kolejności [lon, lat])
     for idx, (dzien, info) in enumerate(dni_wynik.items()):
         kolor = KOLORY_HEX[idx % len(KOLORY_HEX)]
         for trasa in info["trasy"]:
@@ -173,26 +173,32 @@ def generuj_obraz_mapy(dni_wynik, nocleg_lat, nocleg_lon):
                 m.add_marker(CircleMarker((el["lon"], el["lat"]), "#ffffff", 18))
                 m.add_marker(CircleMarker((el["lon"], el["lat"]), kolor, 14))
 
-    # Marker noclegu (czarna obwódka + złoty środek)
+    # Marker noclegu
     m.add_marker(CircleMarker((nocleg_lon, nocleg_lat), "#000000", 22))
     m.add_marker(CircleMarker((nocleg_lon, nocleg_lat), "#facc15", 14))
 
     image = m.render()
 
-    # Nanoszenie numerków (Dzień.Punkt, np. 1.1, 1.2) na markery
+    # Nanoszenie etykiet [Dzień.Punkt] na wyrenderowany obrazek (projekcja Web Mercator)
     draw = ImageDraw.Draw(image)
     try:
         font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 11)
     except Exception:
         font = ImageFont.load_default()
 
-    # Przeliczenie współrzędnych geograficznych na piksele obrazka
+    def lon_to_x(lon, zoom):
+        return ((lon + 180.0) / 360.0) * (2 ** zoom)
+
+    def lat_to_y(lat, zoom):
+        lat_rad = math.radians(lat)
+        return (1.0 - math.log(math.tan(lat_rad) + (1.0 / math.cos(lat_rad))) / math.pi) / 2.0 * (2 ** zoom)
+
     for dzien, info in dni_wynik.items():
         nr = 1
         for el in info["elementy"]:
             if el["rodzaj"] == "atrakcja":
-                px = m._x_to_px(m._lon_to_x(el["lon"], m.zoom))
-                py = m._y_to_px(m._lat_to_y(el["lat"], m.zoom))
+                px = int(m._x_to_px(lon_to_x(el["lon"], m.zoom)))
+                py = int(m._y_to_px(lat_to_y(el["lat"], m.zoom)))
                 etykieta = f"{dzien}.{nr}"
                 draw.rectangle([px - 12, py - 24, px + 14, py - 10], fill="#111827")
                 draw.text((px - 10, py - 23), etykieta, fill="#ffffff", font=font)
