@@ -1,0 +1,29 @@
+services:
+  db:
+    image: imresamu/postgis:17-3.5
+    environment:
+      POSTGRES_USER: niezbednik
+      POSTGRES_PASSWORD: niezbednik
+      POSTGRES_DB: niezbednik
+    volumes:
+      - dane_db:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"   # opcjonalnie: podgląd bazy z Maca (psql, DBeaver)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U niezbednik"]
+      interval: 3s
+      retries: 10
+
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://niezbednik:niezbednik@db:5432/niezbednik
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dane_db:

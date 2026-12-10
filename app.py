@@ -19,8 +19,15 @@ from trip_functions.stworz_plan_podrozy import stworz_plan_podrozy
 
 app = FastAPI(title="Niezbędnik Podróżnika") #utworzenie aplikacji fastAPI
 
-atrybuty = pd.read_csv("atrakcje_atrybuty.csv") #wczytanie tabeli z atrakcjami
-gdf = gpd.read_file("atrakcje.geojson").merge(atrybuty, on="ID")
+from sqlalchemy import create_engine
+
+engine = create_engine(os.getenv("DATABASE_URL"))
+gdf = gpd.read_postgis(
+    """SELECT a.*, b.ciekawosc, b.historia, b.rozrywka, b.natura
+       FROM atrakcje a JOIN atrakcje_atrybuty b ON a."ID" = b."ID" """,
+    engine,
+    geom_col="geometry"
+)
 
 # klucz API google oraz kolory używane do oznaczania poszczególnych dni
 GOOGLE_API_KEY_ENV = os.getenv("GOOGLE_API_KEY", "")

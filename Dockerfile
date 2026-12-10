@@ -20,7 +20,10 @@ RUN pip3 install --no-cache-dir --break-system-packages \
     requests \
     polyline \
     fpdf2 \
-    staticmap
+    staticmap \
+    "sqlalchemy<2" \
+    psycopg2-binary \
+    geoalchemy2
 
 COPY . .
 

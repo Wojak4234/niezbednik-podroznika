@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
+
 <head>
     <meta charset="UTF-8">
     <title>Niezbędnik Podróżnika</title>
@@ -7,325 +8,446 @@
 
     <!-- aspekty wizualne -->
     <style>
-        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-        body { margin: 0; display: flex; height: 100vh; overflow: hidden; }
-        #sidebar { width: 390px; background: #f8f9fa; border-right: 1px solid #ddd; padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-        #map { flex: 1; height: 100%; }
-        h2 { margin: 0 0 6px 0; font-size: 1.3rem; }
-        label { font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 4px; }
-        select, input[type="number"], input[type="password"] { width: 100%; padding: 7px; border: 1px solid #ccc; border-radius: 6px; }
-        .row { display: flex; gap: 10px; }
-        .row > div { flex: 1; }
-        .slider-box { background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #e2e5e9; }
-        input[type="range"] { width: 100%; }
-        button { background: #2563eb; color: #fff; border: none; padding: 10px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.92rem; }
-        button:hover { background: #1d4ed8; }
-        button.pdf-btn { background: #16a34a; }
-        button.pdf-btn:hover { background: #15803d; }
-        button:disabled { opacity: 0.6; cursor: wait; }
-        .hint { font-size: 0.8rem; color: #555; background: #e0f2fe; padding: 8px; border-radius: 6px; }
-        .day-card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 10px; margin-top: 8px; }
-        .day-header { font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
-        .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
-        .step { font-size: 0.84rem; padding: 3px 0; border-bottom: 1px dashed #eee; }
-        .step.transit { color: #555; font-style: italic; }
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #sidebar {
+            width: 390px;
+            background: #f8f9fa;
+            border-right: 1px solid #ddd;
+            padding: 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        #map {
+            flex: 1;
+            height: 100%;
+        }
+
+        h2 {
+            margin: 0 0 6px 0;
+            font-size: 1.3rem;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        select,
+        input[type="number"],
+        input[type="password"] {
+            width: 100%;
+            padding: 7px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .row>div {
+            flex: 1;
+        }
+
+        .slider-box {
+            background: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #e2e5e9;
+        }
+
+        input[type="range"] {
+            width: 100%;
+        }
+
+        button {
+            background: #2563eb;
+            color: #fff;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.92rem;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button.pdf-btn {
+            background: #16a34a;
+        }
+
+        button.pdf-btn:hover {
+            background: #15803d;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .hint {
+            font-size: 0.8rem;
+            color: #555;
+            background: #e0f2fe;
+            padding: 8px;
+            border-radius: 6px;
+        }
+
+        .day-card {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 8px;
+        }
+
+        .day-header {
+            font-weight: 700;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .step {
+            font-size: 0.84rem;
+            padding: 3px 0;
+            border-bottom: 1px dashed #eee;
+        }
+
+        .step.transit {
+            color: #555;
+            font-style: italic;
+        }
     </style>
 </head>
+
 <body>
 
-<div id="sidebar">
-    <h2>🧭 Niezbędnik Podróżnika</h2>
+    <div id="sidebar">
+        <h2>🧭 Niezbędnik Podróżnika</h2>
 
-    <div>
-        <label>Miasto</label>
-        <select id="miasto"></select>
-    </div>
-
-    <div class="row">
         <div>
-            <label>Liczba dni</label>
-            <input type="number" id="dni" value="4" min="1" max="10">
+            <label>Miasto</label>
+            <select id="miasto"></select>
         </div>
+
+        <div class="row">
+            <div>
+                <label>Liczba dni</label>
+                <input type="number" id="dni" value="4" min="1" max="10">
+            </div>
+            <div>
+                <label>Godzin dziennie</label>
+                <input type="number" id="godziny" value="8" min="2" max="14">
+            </div>
+        </div>
+
+        <div class="slider-box">
+            <label>🏛️ Historia: <span id="val-hist">0.30</span></label>
+            <input type="range" id="hist" min="0" max="100" value="30">
+
+            <label>🎡 Rozrywka: <span id="val-rozr">0.40</span></label>
+            <input type="range" id="rozr" min="0" max="100" value="40">
+
+            <label>🌳 Natura: <span id="val-natu">0.30</span></label>
+            <input type="range" id="natu" min="0" max="100" value="30">
+        </div>
+
         <div>
-            <label>Godzin dziennie</label>
-            <input type="number" id="godziny" value="8" min="2" max="14">
+            <label>Tryb przemieszczania się</label>
+            <select id="tryb">
+                <option value="OPTIMAL" selected>⚡ Optymalnie (pieszo ≤ 30 min, dalej komunikacja)</option>
+                <option value="TRANSIT">🚇 Tylko komunikacja miejska</option>
+                <option value="WALK">🚶 Tylko pieszo</option>
+            </select>
         </div>
+
+        <div>
+            <label>Google Routes API Key (opcjonalnie)</label>
+            <!-- jeśli klucz API nie byłby podpięty to użytkownik może podać swój -->
+            <input type="password" id="apiKey" placeholder="Wklej klucz lub ustaw w Docker ENV">
+        </div>
+
+        <div class="hint">📍 <b>Kliknij na mapie</b>, aby ustawić miejsce swojego noclegu. Linia ciągła = spacer,
+            przerywana = komunikacja.</div>
+
+        <div class="row">
+            <button id="btnGeneruj">Wyznacz plan</button>
+            <button id="btnPdf" class="pdf-btn">📄 Pobierz PDF</button>
+        </div>
+
+        <div id="harmonogram"></div>
     </div>
 
-    <div class="slider-box">
-        <label>🏛️ Historia: <span id="val-hist">0.30</span></label>
-        <input type="range" id="hist" min="0" max="100" value="30">
+    <div id="map"></div>
 
-        <label>🎡 Rozrywka: <span id="val-rozr">0.40</span></label>
-        <input type="range" id="rozr" min="0" max="100" value="40">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const KOLORY = ["#2563eb", "#16a34a", "#9333ea", "#ea580c", "#dc2626", "#0891b2", "#ca8a04"];
+        const map = L.map('map').setView([48.8566, 2.3522], 13);
 
-        <label>🌳 Natura: <span id="val-natu">0.30</span></label>
-        <input type="range" id="natu" min="0" max="100" value="30">
-    </div>
-
-    <div>
-        <label>Tryb przemieszczania się</label>
-        <select id="tryb">
-            <option value="OPTIMAL" selected>⚡ Optymalnie (pieszo ≤ 30 min, dalej komunikacja)</option>
-            <option value="TRANSIT">🚇 Tylko komunikacja miejska</option>
-            <option value="WALK">🚶 Tylko pieszo</option>
-        </select>
-    </div>
-
-    <div>
-        <label>Google Routes API Key (opcjonalnie)</label> <!-- jeśli klucz API nie byłby podpięty to użytkownik może podać swój -->
-        <input type="password" id="apiKey" placeholder="Wklej klucz lub ustaw w Docker ENV">
-    </div>
-
-    <div class="hint">📍 <b>Kliknij na mapie</b>, aby ustawić miejsce swojego noclegu. Linia ciągła = spacer, przerywana = komunikacja.</div>
-
-    <div class="row">
-        <button id="btnGeneruj">Wyznacz plan</button>
-        <button id="btnPdf" class="pdf-btn">📄 Pobierz PDF</button>
-    </div>
-
-    <div id="harmonogram"></div>
-</div>
-
-<div id="map"></div>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-    const KOLORY = ["#2563eb", "#16a34a", "#9333ea", "#ea580c", "#dc2626", "#0891b2", "#ca8a04"];
-    const map = L.map('map').setView([48.8566, 2.3522], 13);
-
-    const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors'
-    });
-
-    const esriStreet = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Tiles &copy; Esri'
-    });
-
-    const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Tiles &copy; Esri'
-    });
-
-    const googleClean = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&apistyle=s.t:2|p.v:off', {
-        attribution: 'Google'
-    });
-
-    esriStreet.addTo(map);
-
-    const baseMaps = {
-        "Esri Street": esriStreet,
-        "OpenStreetMap": osm,
-        "Google Maps (czysty)": googleClean,
-        "Satelita (Esri)": esriSat
-    };
-
-    let miastaData = {};
-    let noclegMarker = null;
-    let noclegCoords = [48.8566, 2.3522];
-    let warstwyDni = L.layerGroup().addTo(map);
-    let layerControl = L.control.layers(baseMaps, {}).addTo(map);
-
-    // funkcja ustawia miejsce noclegu na mapie i aktualizuje jego znacznik
-    function ustawNocleg(lat, lon) {
-        noclegCoords = [lat, lon];
-        if (noclegMarker) map.removeLayer(noclegMarker);
-        noclegMarker = L.marker([lat, lon], {
-            icon: L.divIcon({
-                html: '<div style="font-size:24px;">🛏️</div>',
-                className: '', iconSize: [28, 28], iconAnchor: [14, 14]
-            })
-        }).addTo(map).bindPopup("<b>Twój nocleg</b><br>Start i powrót każdego dnia");
-    }
-
-    map.on('click', (e) => {
-        ustawNocleg(e.latlng.lat, e.latlng.lng);
-        generujPlan();
-    });
-
-    // funkcja pobiera preferencje użytkownika co do atrakcji i przelicza je na wartości procentowe
-    function pobierzWagi() {
-        const h = +document.getElementById('hist').value;
-        const r = +document.getElementById('rozr').value;
-        const n = +document.getElementById('natu').value;
-        const suma = h + r + n;
-        if (suma === 0) return { hist: 0.33, rozr: 0.33, natu: 0.34 };
-        return {
-            hist: +(h / suma).toFixed(2),
-            rozr: +(r / suma).toFixed(2),
-            natu: +(n / suma).toFixed(2)
-        };
-    }
-
-    // funkcja zbiera dane z formularza i przygotowuje je do wysłania do API
-    function budujPayload() {
-        const w = pobierzWagi();
-        return {
-            miasto: document.getElementById('miasto').value,
-            liczba_dni: +document.getElementById('dni').value,
-            liczba_godzin: +document.getElementById('godziny').value,
-            pref_hist: w.hist,
-            pref_rozr: w.rozr,
-            pref_natu: w.natu,
-            nocleg_lat: noclegCoords[0],
-            nocleg_lon: noclegCoords[1],
-            tryb_podrozy: document.getElementById('tryb').value,
-            api_key: document.getElementById('apiKey').value || null
-        };
-    }
-
-    ['hist', 'rozr', 'natu'].forEach(id => {
-        document.getElementById(id).addEventListener('input', () => {
-            const w = pobierzWagi();
-            document.getElementById('val-hist').textContent = w.hist.toFixed(2);
-            document.getElementById('val-rozr').textContent = w.rozr.toFixed(2);
-            document.getElementById('val-natu').textContent = w.natu.toFixed(2);
-        });
-    });
-
-    // funkcja pobiera miasta z API, uzupełnia listę i ustawia początkowy widok mapy
-    async function init() {
-        const res = await fetch('/api/miasta');
-        miastaData = await res.json();
-        const select = document.getElementById('miasto');
-        Object.keys(miastaData).sort().forEach(m => {
-            const opt = document.createElement('option');
-            opt.value = m; opt.textContent = m;
-            if (m === "Paryż") opt.selected = true;
-            select.appendChild(opt);
+        const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
         });
 
-        select.addEventListener('change', () => {
-            const m = miastaData[select.value];
-            map.setView([m.lat, m.lon], 13);
-            ustawNocleg(m.lat, m.lon);
+        const esriStreet = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri'
+        });
+
+        const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri'
+        });
+
+        const googleClean = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&apistyle=s.t:2|p.v:off', {
+            attribution: 'Google'
+        });
+
+        esriStreet.addTo(map);
+
+        const baseMaps = {
+            "Esri Street": esriStreet,
+            "OpenStreetMap": osm,
+            "Google Maps (czysty)": googleClean,
+            "Satelita (Esri)": esriSat
+        };
+
+        let miastaData = {};
+        let noclegMarker = null;
+        let noclegCoords = [48.8566, 2.3522];
+        let warstwyDni = L.layerGroup().addTo(map);
+        let layerControl = L.control.layers(baseMaps, {}).addTo(map);
+
+        // funkcja ustawia miejsce noclegu na mapie i aktualizuje jego znacznik
+        function ustawNocleg(lat, lon) {
+            noclegCoords = [lat, lon];
+            if (noclegMarker) map.removeLayer(noclegMarker);
+            noclegMarker = L.marker([lat, lon], {
+                icon: L.divIcon({
+                    html: '<div style="font-size:24px;">🛏️</div>',
+                    className: '', iconSize: [28, 28], iconAnchor: [14, 14]
+                })
+            }).addTo(map).bindPopup("<b>Twój nocleg</b><br>Start i powrót każdego dnia");
+        }
+
+        map.on('click', (e) => {
+            ustawNocleg(e.latlng.lat, e.latlng.lng);
             generujPlan();
         });
 
-        const start = miastaData[select.value];
-        map.setView([start.lat, start.lon], 13);
-        ustawNocleg(start.lat, start.lon);
-        generujPlan();
-    }
-
-    // funkcja pobiera plan podróży z API i wyświetla trasy oraz atrakcje na mapie
-    async function generujPlan() {
-        const btn = document.getElementById('btnGeneruj');
-        btn.disabled = true;
-        btn.textContent = "Obliczanie...";
-
-        try {
-            const payload = budujPayload();
-            const res = await fetch('/api/plan', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-
-            if (!res.ok) {
-                alert("Błąd serwera (" + res.status + "): " + await res.text());
-                return;
-            }
-
-            const data = await res.json();
-
-            map.removeControl(layerControl);
-            layerControl = L.control.layers(baseMaps, {}).addTo(map);
-            warstwyDni.clearLayers();
-
-            const harmDiv = document.getElementById('harmonogram');
-            harmDiv.innerHTML = '';
-
-            // utworzenie osobnej warstwy i karty dla każdego dnia
-            Object.entries(data.dni).forEach(([dzien, info], idx) => {
-                const kolor = KOLORY[idx % KOLORY.length];
-                const grupaDnia = L.layerGroup().addTo(warstwyDni);
-                layerControl.addOverlay(grupaDnia, `<span style="color:${kolor};font-weight:bold;">Dzień ${dzien}</span>`);
-
-                info.trasy.forEach(trasa => {
-                    L.polyline(trasa.punkty, {
-                        color: kolor,
-                        weight: 4,
-                        opacity: 0.85,
-                        dashArray: trasa.czy_transit ? "7, 7" : null
-                    }).bindTooltip(trasa.opis).addTo(grupaDnia);
-                });
-
-                const card = document.createElement('div');
-                card.className = 'day-card';
-                const godz = Math.floor(info.czas_laczny_min / 60);
-                const min = info.czas_laczny_min % 60;
-                card.innerHTML = `<div class="day-header"><span class="dot" style="background:${kolor}"></span>Dzień ${dzien} (${godz}h ${min}m)</div>`;
-
-                let nrPunktu = 1;
-                // wyświetelnie atrakcji i przejazdów w odpowiedniej kolejności
-                info.elementy.forEach(el => {
-                    const step = document.createElement('div');
-                    if (el.rodzaj === 'atrakcja') {
-                        step.className = 'step';
-                        step.innerHTML = `<b>#${nrPunktu} ${el.nazwa}</b> (${el.czas_min} min)`;
-
-                        L.circleMarker([el.lat, el.lon], {
-                            radius: 8, fillColor: kolor, color: "#fff", weight: 2, fillOpacity: 1
-                        }).bindPopup(`<b>Dzień ${dzien} (#${nrPunktu}): ${el.nazwa}</b><br><i>${el.kategoria}</i> (${el.czas_min} min)<br><hr>${el.opis}`)
-                          .bindTooltip(`#${nrPunktu} ${el.nazwa}`)
-                          .addTo(grupaDnia);
-
-                        nrPunktu++;
-                    } else {
-                        step.className = 'step transit';
-                        const ikona = el.czy_transit ? "🚇" : "🚶";
-                        step.textContent = `${ikona} ${el.nazwa} [${el.opis_ruchu}: ${el.czas_min} min]`;
-                    }
-                    card.appendChild(step);
-                });
-                harmDiv.appendChild(card);
-            });
-        } catch (err) {
-            alert("Błąd połączenia z API: " + err.message);
-        } finally {
-            btn.disabled = false;
-            btn.textContent = "Wyznacz plan";
+        // funkcja pobiera preferencje użytkownika co do atrakcji i przelicza je na wartości procentowe
+        function pobierzWagi() {
+            const h = +document.getElementById('hist').value;
+            const r = +document.getElementById('rozr').value;
+            const n = +document.getElementById('natu').value;
+            const suma = h + r + n;
+            if (suma === 0) return { hist: 0.33, rozr: 0.33, natu: 0.34 };
+            return {
+                hist: +(h / suma).toFixed(2),
+                rozr: +(r / suma).toFixed(2),
+                natu: +(n / suma).toFixed(2)
+            };
         }
 
-    //funkcja wysyła dane do API, pobiera wygenerowany plik PDF
-    async function pobierzPdf() {
-        const btn = document.getElementById('btnPdf');
-        btn.disabled = true;
-        btn.textContent = "Generowanie PDF...";
+        // funkcja zbiera dane z formularza i przygotowuje je do wysłania do API
+        function budujPayload() {
+            const w = pobierzWagi();
+            return {
+                miasto: document.getElementById('miasto').value,
+                liczba_dni: +document.getElementById('dni').value,
+                liczba_godzin: +document.getElementById('godziny').value,
+                pref_hist: w.hist,
+                pref_rozr: w.rozr,
+                pref_natu: w.natu,
+                nocleg_lat: noclegCoords[0],
+                nocleg_lon: noclegCoords[1],
+                tryb_podrozy: document.getElementById('tryb').value,
+                api_key: document.getElementById('apiKey').value || null
+            };
+        }
 
-        try {
-            const payload = budujPayload();
-            const res = await fetch('/api/pdf', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+        ['hist', 'rozr', 'natu'].forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+                const w = pobierzWagi();
+                document.getElementById('val-hist').textContent = w.hist.toFixed(2);
+                document.getElementById('val-rozr').textContent = w.rozr.toFixed(2);
+                document.getElementById('val-natu').textContent = w.natu.toFixed(2);
+            });
+        });
+
+        // funkcja pobiera miasta z API, uzupełnia listę i ustawia początkowy widok mapy
+        async function init() {
+            const res = await fetch('/api/miasta');
+            miastaData = await res.json();
+            const select = document.getElementById('miasto');
+            Object.keys(miastaData).sort().forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m; opt.textContent = m;
+                if (m === "Paryż") opt.selected = true;
+                select.appendChild(opt);
             });
 
-            if (!res.ok) {
-                alert("Błąd generowania PDF (" + res.status + "): " + await res.text());
-                return;
-            }
+            select.addEventListener('change', () => {
+                const m = miastaData[select.value];
+                map.setView([m.lat, m.lon], 13);
+                ustawNocleg(m.lat, m.lon);
+                generujPlan();
+            });
 
-            const blob = await res.blob();
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Plan_podrozy_${payload.miasto}.pdf`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            window.URL.revokeObjectURL(url);
-        } catch (err) {
-            alert("Błąd pobierania PDF: " + err.message);
-        } finally {
-            btn.disabled = false;
-            btn.textContent = "📄 Pobierz PDF";
+            const start = miastaData[select.value];
+            map.setView([start.lat, start.lon], 13);
+            ustawNocleg(start.lat, start.lon);
+            generujPlan();
         }
-    }
 
-    document.getElementById('btnGeneruj').addEventListener('click', generujPlan);
-    document.getElementById('btnPdf').addEventListener('click', pobierzPdf);
-    init();
-</script>
+        // funkcja pobiera plan podróży z API i wyświetla trasy oraz atrakcje na mapie
+        async function generujPlan() {
+            const btn = document.getElementById('btnGeneruj');
+            btn.disabled = true;
+            btn.textContent = "Obliczanie...";
+
+            try {
+                const payload = budujPayload();
+                const res = await fetch('/api/plan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!res.ok) {
+                    alert("Błąd serwera (" + res.status + "): " + await res.text());
+                    return;
+                }
+
+                const data = await res.json();
+
+                map.removeControl(layerControl);
+                layerControl = L.control.layers(baseMaps, {}).addTo(map);
+                warstwyDni.clearLayers();
+
+                const harmDiv = document.getElementById('harmonogram');
+                harmDiv.innerHTML = '';
+
+                // utworzenie osobnej warstwy i karty dla każdego dnia
+                Object.entries(data.dni).forEach(([dzien, info], idx) => {
+                    const kolor = KOLORY[idx % KOLORY.length];
+                    const grupaDnia = L.layerGroup().addTo(warstwyDni);
+                    layerControl.addOverlay(grupaDnia, `<span style="color:${kolor};font-weight:bold;">Dzień ${dzien}</span>`);
+
+                    info.trasy.forEach(trasa => {
+                        L.polyline(trasa.punkty, {
+                            color: kolor,
+                            weight: 4,
+                            opacity: 0.85,
+                            dashArray: trasa.czy_transit ? "7, 7" : null
+                        }).bindTooltip(trasa.opis).addTo(grupaDnia);
+                    });
+
+                    const card = document.createElement('div');
+                    card.className = 'day-card';
+                    const godz = Math.floor(info.czas_laczny_min / 60);
+                    const min = info.czas_laczny_min % 60;
+                    card.innerHTML = `<div class="day-header"><span class="dot" style="background:${kolor}"></span>Dzień ${dzien} (${godz}h ${min}m)</div>`;
+
+                    let nrPunktu = 1;
+                    // wyświetelnie atrakcji i przejazdów w odpowiedniej kolejności
+                    info.elementy.forEach(el => {
+                        const step = document.createElement('div');
+                        if (el.rodzaj === 'atrakcja') {
+                            step.className = 'step';
+                            step.innerHTML = `<b>#${nrPunktu} ${el.nazwa}</b> (${el.czas_min} min)`;
+
+                            L.circleMarker([el.lat, el.lon], {
+                                radius: 8, fillColor: kolor, color: "#fff", weight: 2, fillOpacity: 1
+                            }).bindPopup(`<b>Dzień ${dzien} (#${nrPunktu}): ${el.nazwa}</b><br><i>${el.kategoria}</i> (${el.czas_min} min)<br><hr>${el.opis}`)
+                                .bindTooltip(`#${nrPunktu} ${el.nazwa}`)
+                                .addTo(grupaDnia);
+
+                            nrPunktu++;
+                        } else {
+                            step.className = 'step transit';
+                            const ikona = el.czy_transit ? "🚇" : "🚶";
+                            step.textContent = `${ikona} ${el.nazwa} [${el.opis_ruchu}: ${el.czas_min} min]`;
+                        }
+                        card.appendChild(step);
+                    });
+                    harmDiv.appendChild(card);
+                });
+            } catch (err) {
+                alert("Błąd połączenia z API: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Wyznacz plan";
+            }
+        }
+
+        //funkcja wysyła dane do API, pobiera wygenerowany plik PDF
+        async function pobierzPdf() {
+            const btn = document.getElementById('btnPdf');
+            btn.disabled = true;
+            btn.textContent = "Generowanie PDF...";
+
+            try {
+                const payload = budujPayload();
+                const res = await fetch('/api/pdf', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!res.ok) {
+                    alert("Błąd generowania PDF (" + res.status + "): " + await res.text());
+                    return;
+                }
+
+                const blob = await res.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Plan_podrozy_${payload.miasto}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
+            } catch (err) {
+                alert("Błąd pobierania PDF: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "📄 Pobierz PDF";
+            }
+        }
+
+        document.getElementById('btnGeneruj').addEventListener('click', generujPlan);
+        document.getElementById('btnPdf').addEventListener('click', pobierzPdf);
+        init();
+    </script>
 </body>
+
 </html>
