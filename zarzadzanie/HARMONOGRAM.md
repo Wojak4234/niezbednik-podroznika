@@ -33,7 +33,7 @@ Plik wygenerowany przez `generuj_harmonogram.py` z `zadania.csv`.
 | 8 | Struktura katalogów (src/, data/, tests/, docs/) | Wiktor Żanowski | Done | 2026-10-19 | 2026-11-02 |
 | 9 | Dodać współpracowników repozytorium | Wiktor Żanowski | Done | 2026-10-12 | 2026-10-16 |
 | 10 | Workflow CI/CD w GitHub Actions | Wiktor Żanowski | Done | 2026-11-16 | 2026-11-30 |
-| 11 | Przegląd Clean Code | Jakub Ehsan | Done | 2026-11-30 | 2026-12-11 |
+| 11 | Przegląd Clean Code | Zosia Kisielewska | Done | 2026-11-30 | 2026-12-11 |
 | 12 | Baza danych z atrakcjami (SQLite/SpatiaLite) | Jakub Ehsan | Done | 2026-10-26 | 2026-11-20 |
 | 13 | Wizualizacja danych: wykres i statystyki | Wojtek Świątek | Done | 2026-11-23 | 2026-12-07 |
 | 14 | Pobieranie danych (JSON/GeoJSON) | Wojtek Świątek | Done | 2026-12-01 | 2026-12-11 |
