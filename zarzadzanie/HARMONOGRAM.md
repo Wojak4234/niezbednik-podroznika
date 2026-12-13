@@ -25,7 +25,7 @@ Plik wygenerowany przez `generuj_harmonogram.py` z `zadania.csv`.
 | ID | Zadanie | Wykonawca | Status | Start | Koniec |
 |---|---|---|---|---|---|
 | 2 | Konfiguracja Dockera | Wojtek Świątek | Done | 2026-10-12 | 2026-10-26 |
-| 3 | Testy jednostkowe planu podróży | Wiktor Żanowski | Done | 2026-11-02 | 2026-11-16 |
+| 3 | Testy jednostkowe planu podróży | Jakub Ehsan | Done | 2026-11-02 | 2026-11-16 |
 | 4 | Tablica kanban planu podróży | Wiktor Żanowski | Done | 2026-10-26 | 2026-11-09 |
 | 5 | Review i merge PR #1 | Wiktor Żanowski | Done | 2026-12-07 | 2026-12-13 |
 | 6 | Dodać pytest do requirements | Wiktor Żanowski | Done | 2026-11-16 | 2026-11-20 |
