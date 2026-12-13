@@ -30,7 +30,7 @@ Plik wygenerowany przez `generuj_harmonogram.py` z `zadania.csv`.
 | 5 | Review i merge PR #1 | Wiktor Żanowski | Done | 2026-12-07 | 2026-12-13 |
 | 6 | Dodać pytest do requirements | Wiktor Żanowski | Done | 2026-11-16 | 2026-11-20 |
 | 7 | README: opis projektu, cel i uruchomienie (Docker, testy) | Wojtek Świątek | Done | 2026-11-23 | 2026-12-04 |
-| 8 | Struktura katalogów (src/, data/, tests/, docs/) | Wiktor Żanowski | Done | 2026-10-19 | 2026-11-02 |
+| 8 | Struktura katalogów (src/, data/, tests/, docs/) | Wojtek Świątek | Done | 2026-10-19 | 2026-11-02 |
 | 9 | Dodać współpracowników repozytorium | Wojtek Świątek | Done | 2026-10-12 | 2026-10-16 |
 | 10 | Workflow CI/CD w GitHub Actions | Wiktor Żanowski | Done | 2026-11-16 | 2026-11-30 |
 | 11 | Przegląd Clean Code | Zosia Kisielewska | Done | 2026-11-30 | 2026-12-11 |
