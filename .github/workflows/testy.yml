@@ -1,0 +1,19 @@
+name: Testy
+
+# Testy uruchamiają się przy każdym push i pull_request
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalacja zależności
+        run: pip install -r requirements.txt pytest openpyxl
+      - name: Testy
+        run: python -m pytest -q

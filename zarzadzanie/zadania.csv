@@ -1,0 +1,14 @@
+﻿id,zadanie,wykonawca,status,start,koniec
+2,Konfiguracja Dockera,wiktorolo2003-sudo,Done,2026-11-28,2026-11-28
+3,Testy jednostkowe planu podróży,wiktorolo2003-sudo,Done,2026-11-28,2026-11-28
+4,Tablica kanban planu podróży,wiktorolo2003-sudo,Done,2026-11-28,2026-11-28
+5,Review i merge PR #1,wiktorolo2003-sudo,In Progress,2026-12-13,2026-12-20
+6,Dodać pytest do requirements,wiktorolo2003-sudo,Todo,2026-12-14,2026-12-18
+7,"README: opis projektu, cel i uruchomienie (Docker, testy)",wiktorolo2003-sudo,Todo,2026-12-14,2026-12-20
+8,"Struktura katalogów (src/, data/, tests/, docs/)",wiktorolo2003-sudo,Todo,2026-12-15,2026-12-22
+9,Dodać współpracowników repozytorium,wiktorolo2003-sudo,Todo,2026-12-14,2026-12-16
+10,Workflow CI/CD w GitHub Actions,wiktorolo2003-sudo,In Progress,2026-12-16,2026-12-23
+11,Przegląd Clean Code,wiktorolo2003-sudo,Todo,2026-12-18,2026-12-30
+12,Baza danych z atrakcjami (SQLite/SpatiaLite),wiktorolo2003-sudo,Todo,2026-12-22,2027-01-05
+13,Wizualizacja danych: wykres i statystyki,wiktorolo2003-sudo,Todo,2027-01-05,2027-01-12
+14,Pobieranie danych (JSON/GeoJSON),wiktorolo2003-sudo,Todo,2027-01-05,2027-01-15
